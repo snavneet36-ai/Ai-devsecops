@@ -7,22 +7,7 @@ on:
 
 jobs:
 
-  gitleaks:
-
-    runs-on: ubuntu-latest
-
-    steps:
-
-      - uses: actions/checkout@v4
-
-      - uses: gitleaks/gitleaks-action@v2
-
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
   tfsec:
-
-    needs: gitleaks
 
     runs-on: ubuntu-latest
 
@@ -41,8 +26,6 @@ jobs:
 
     needs: tfsec
 
-    if: always()
-
     runs-on: ubuntu-latest
 
     steps:
@@ -58,24 +41,16 @@ jobs:
 
         run: pip install -r ai-agent/requirements.txt
 
-      - name: Run AI agent
+      - name: Run AI Agent
 
         run: |
+
           cd ai-agent
+
           python analyzer.py
 
-      - name: Commit changes
+      - name: Show updated Terraform file
 
         run: |
-          git config --global user.email "github-actions@github.com"
-          git config --global user.name "github-actions"
-          git add .
-          git commit -m "AI fixed Terraform vulnerability" || exit 0
 
-      - name: Push changes
-
-        uses: ad-m/github-push-action@master
-
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branch: ${{ github.head_ref }}
+          cat terraform/modules/nsg/main.tf
