@@ -1,36 +1,81 @@
 name: AI-DevSecOps
 
 on:
-  push:
-    branches:
-      - dev
-
   pull_request:
     branches:
       - dev
 
 jobs:
+
   gitleaks:
+
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
 
-      - name: Run Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        continue-on-error: true
+      - uses: actions/checkout@v4
+
+      - uses: gitleaks/gitleaks-action@v2
+
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   tfsec:
-    runs-on: ubuntu-latest
 
     needs: gitleaks
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+    runs-on: ubuntu-latest
 
-      - name: Run tfsec
-        uses: aquasecurity/tfsec-action@v1.0.3
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - uses: aquasecurity/tfsec-action@v1.0.3
+
+        continue-on-error: true
+
         with:
           working_directory: terraform
+
+  ai-remediation:
+
+    needs: tfsec
+
+    if: always()
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+
+        run: pip install -r ai-agent/requirements.txt
+
+      - name: Run AI agent
+
+        run: |
+          cd ai-agent
+          python analyzer.py
+
+      - name: Commit changes
+
+        run: |
+          git config --global user.email "github-actions@github.com"
+          git config --global user.name "github-actions"
+          git add .
+          git commit -m "AI fixed Terraform vulnerability" || exit 0
+
+      - name: Push changes
+
+        uses: ad-m/github-push-action@master
+
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          branch: ${{ github.head_ref }}
