@@ -1,0 +1,35 @@
+name: AI-DevSecOps
+
+on:
+
+  push:
+
+    branches:
+
+      - main
+
+      - dev
+
+  pull_request:
+
+    branches:
+
+      - main
+
+      - dev
+
+jobs:
+
+  gitleaks:
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout
+
+        uses: actions/checkout@v4
+
+      - name: Run Gitleaks
+
+        uses: gitleaks/gitleaks-action@v2
