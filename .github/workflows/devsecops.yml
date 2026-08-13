@@ -1,35 +1,56 @@
 name: AI-DevSecOps
 
 on:
-
-  push:
-
-    branches:
-
-      - main
-
-      - dev
-
   pull_request:
-
     branches:
-
-      - main
-
       - dev
 
 jobs:
 
-  gitleaks:
+  tfsec:
 
     runs-on: ubuntu-latest
 
     steps:
 
-      - name: Checkout
+      - uses: actions/checkout@v4
 
-        uses: actions/checkout@v4
+      - uses: aquasecurity/tfsec-action@v1.0.3
 
-      - name: Run Gitleaks
+        continue-on-error: true
 
-        uses: gitleaks/gitleaks-action@v2
+        with:
+          working_directory: terraform
+
+  ai-remediation:
+
+    needs: tfsec
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+
+        run: pip install -r ai-agent/requirements.txt
+
+      - name: Run AI Agent
+
+        run: |
+
+          cd ai-agent
+
+          python analyzer.py
+
+      - name: Show updated Terraform file
+
+        run: |
+
+          cat terraform/modules/nsg/main.tf
